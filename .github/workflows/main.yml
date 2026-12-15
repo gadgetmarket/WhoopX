@@ -20,7 +20,7 @@ jobs:
       - name: Build WhoopX
         run: |
           xcodebuild \
-            -project whoopx/WhoopX.xcodeproj \
+            -project whoopx/whoopx.xcodeproj \
             -scheme app \
             -sdk iphoneos \
             -configuration Release \
