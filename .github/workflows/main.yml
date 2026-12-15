@@ -28,7 +28,7 @@ jobs:
           echo "Building $PROJECT_PATH"
           xcodebuild \
             -project "$PROJECT_PATH" \
-            -scheme app \
+            -scheme App \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
