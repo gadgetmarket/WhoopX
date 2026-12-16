@@ -1,4 +1,5 @@
 
+
 workflows:
   ios-workflow:
     name: WhoopX iOS Build
@@ -8,12 +9,15 @@ workflows:
     environment:
       xcode: latest
 
-        scripts:
+    scripts:
       - name: Install XcodeGen
         script: |
           brew install xcodegen
 
       - name: Generate Xcode project
+        script: |
+          cd whoopx
+          xcodegen generate
 
       - name: Build WhoopX
         script: |
@@ -34,3 +38,4 @@ workflows:
 
     artifacts:
       - build/Build/Products/Release-iphoneos/*.app
+
