@@ -1,0 +1,35 @@
+
+workflows:
+  ios-workflow:
+    name: WhoopX iOS Build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          cd whoopx
+          xcodegen generate
+
+      - name: Build WhoopX
+        script: |
+          PROJECT_PATH=$(find whoopx -maxdepth 2 -name "*.xcodeproj" -print -quit)
+
+          if [ -z "$PROJECT_PATH" ]; then
+            echo "Xcode project not found"
+            exit 1
+          fi
+
+          xcodebuild \
+            -project "$PROJECT_PATH" \
+            -scheme App \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+    artifacts:
+      - build/Build/Products/Release-iphoneos/*.app
