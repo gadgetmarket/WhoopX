@@ -1,83 +1,237 @@
+
 import SwiftData
 import SwiftUI
 
 struct TodayView: View {
     @EnvironmentObject private var bluetooth: BluetoothService
-    @Query(sort: \Workout.start, order: .reverse) private var workouts: [Workout]
+    @Query(sort: \Workout.start, order: .reverse)
+    private var workouts: [Workout]
 
-    private var todayMinutes: String? {
-        let today = workouts.filter { Calendar.current.isDateInToday($0.start) }
-        guard !today.isEmpty else { return nil }
-        return today.reduce(0) { $0 + $1.duration }.minutesString
+    private var todayWorkouts: [Workout] {
+        workouts.filter { Calendar.current.isDateInToday($0.start) }
     }
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private var todayMinutes: String? {
+        guard !todayWorkouts.isEmpty else { return nil }
+        return todayWorkouts.reduce(0) { $0 + $1.duration }.minutesString
+    }
+
+    private var batteryText: String {
+        bluetooth.battery.map { "\($0)%" } ?? "--"
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ScreenHeader(title: "WhoopX", subtitle: Date.now.formatted(.dateTime.weekday(.wide).day().month()))
-                heartPanel
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ChannelPanel(channel: "CH2", title: "Steps", readout: nil, unit: "steps") {
-                        FlatBaseline(label: "AWAITING").frame(height: 44)
-                    }
-                    ChannelPanel(channel: "CH3", title: "Sleep", readout: nil, unit: "h") {
-                        FlatBaseline(label: "AWAITING").frame(height: 44)
-                    }
-                    ChannelPanel(
-                        channel: "CH4", title: "Battery", readout: bluetooth.battery.map { "\($0)" }, unit: "%",
-                        tint: .scopeAmber
-                    ) {
-                        BatteryGauge(level: bluetooth.battery).frame(height: 44)
-                    }
-                    ChannelPanel(
-                        channel: "CH5", title: "Workout", readout: todayMinutes, unit: "min", tint: .scopeAmber
-                    ) {
-                        FlatBaseline(tint: .scopeAmber, label: todayMinutes == nil ? "IDLE" : "TODAY").frame(height: 44)
-                    }
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 22) {
+
+                header
+
+                recoveryCard
+
+                HStack(spacing: 12) {
+                    metricCard(
+                        title: "STRAIN",
+                        value: "--",
+                        unit: "TODAY",
+                        symbol: "figure.run"
+                    )
+
+                    metricCard(
+                        title: "SLEEP",
+                        value: "--",
+                        unit: "HOURS",
+                        symbol: "moon.fill"
+                    )
                 }
+
+                heartRateCard
+
+                HStack(spacing: 12) {
+                    metricCard(
+                        title: "STEPS",
+                        value: "--",
+                        unit: "STEPS",
+                        symbol: "figure.walk"
+                    )
+
+                    metricCard(
+                        title: "BATTERY",
+                        value: batteryText,
+                        unit: "BAND",
+                        symbol: "battery.75"
+                    )
+                }
+
+                workoutCard
             }
-            .padding()
+            .padding(20)
         }
         .background(Color.page.ignoresSafeArea())
     }
 
-    private var heartPanel: some View {
-        ChannelPanel(channel: "CH1", title: "Heart rate", readout: bluetooth.heartRate.map { "\($0)" }, unit: "bpm") {
-            VStack(alignment: .leading, spacing: 8) {
-                HeartTraceView(samples: bluetooth.heartHistory)
-                    .frame(height: 150)
-                Text(
-                    bluetooth.isConnected
-                        ? "Listening for heart-rate signal…"
-                        : "Trace is idle. Connect your band in Device to start the sweep."
-                )
-                .font(.footnote)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month()).uppercased())
+                .font(.caption.bold())
+                .tracking(3)
+                .foregroundStyle(Color.inkDim)
+
+            HStack {
+                Text("WhoopX")
+                    .font(.system(size: 34, weight: .bold))
+
+                Spacer()
+
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(bluetooth.isConnected ? Color.scopeTeal : Color.gray)
+                        .frame(width: 8, height: 8)
+
+                    Text(bluetooth.isConnected ? "CONNECTED" : "DISCONNECTED")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1)
+                }
                 .foregroundStyle(Color.inkDim)
             }
         }
     }
-}
 
-private struct BatteryGauge: View {
-    let level: Int?
+    private var recoveryCard: some View {
+        VStack(spacing: 18) {
+            HStack {
+                Text("RECOVERY")
+                    .font(.caption.bold())
+                    .tracking(3)
 
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(
-                        Color.scopeAmber.opacity(0.4),
-                        style: StrokeStyle(lineWidth: 1, dash: level == nil ? [4, 4] : []))
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(Color.scopeAmber)
-                    .frame(width: max(0, (geo.size.width - 6) * CGFloat(level ?? 0) / 100))
-                    .padding(3)
+                Spacer()
+
+                Text("TODAY")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.inkDim)
             }
-            .frame(height: 22)
-            .frame(maxHeight: .infinity)
+
+            ZStack {
+                Circle()
+                    .stroke(Color.white.opacity(0.09), lineWidth: 17)
+
+                Circle()
+                    .trim(from: 0, to: 0.72)
+                    .stroke(
+                        Color.scopeTeal.opacity(0.25),
+                        style: StrokeStyle(lineWidth: 17, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+
+                VStack(spacing: 5) {
+                    Text("--")
+                        .font(.system(size: 58, weight: .bold))
+
+                    Text("NOT AVAILABLE")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(2)
+                        .foregroundStyle(Color.inkDim)
+                }
+            }
+            .frame(width: 190, height: 190)
+
+            Text("Recovery will appear when your band data is supported.")
+                .font(.footnote)
+                .foregroundStyle(Color.inkDim)
+                .multilineTextAlignment(.center)
         }
+        .padding(22)
+        .frame(maxWidth: .infinity)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func metricCard(
+        title: String,
+        value: String,
+        unit: String,
+        symbol: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Color.scopeTeal)
+
+            Text(title)
+                .font(.caption.bold())
+                .tracking(2)
+                .foregroundStyle(Color.inkDim)
+
+            Text(value)
+                .font(.system(size: 27, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            Text(unit)
+                .font(.caption.bold())
+                .foregroundStyle(Color.inkDim)
+        }
+        .frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
+        .padding(16)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var heartRateCard: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                Text("HEART RATE")
+                    .font(.caption.bold())
+                    .tracking(2)
+
+                Spacer()
+
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(.orange)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(bluetooth.heartRate.map { "\($0)" } ?? "--")
+                    .font(.system(size: 42, weight: .bold))
+
+                Text("BPM")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.inkDim)
+            }
+
+            HeartTraceView(samples: bluetooth.heartHistory)
+                .frame(height: 110)
+
+            Text(bluetooth.heartRate == nil
+                 ? "Waiting for heart-rate data from your band"
+                 : "Live heart-rate reading")
+                .font(.footnote)
+                .foregroundStyle(Color.inkDim)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var workoutCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("ACTIVITY")
+                .font(.caption.bold())
+                .tracking(2)
+
+            HStack {
+                Label("Workout time", systemImage: "timer")
+                    .foregroundStyle(Color.inkDim)
+
+                Spacer()
+
+                Text(todayMinutes.map { "\($0) min" } ?? "--")
+                    .fontWeight(.bold)
+            }
+        }
+        .padding(20)
+        .background(Color.white.opacity(0.055))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 }
 
