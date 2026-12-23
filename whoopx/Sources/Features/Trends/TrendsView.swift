@@ -35,29 +35,101 @@ struct TrendsView: View {
         week.filter { $0.minutes > 0 }.count
     }
 
+    private var averageMinutes: Int {
+        activeDays == 0 ? 0 : Int(totalMinutes / Double(activeDays))
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
+                weeklyOverview
                 summaryCards
                 workoutChart
-                unavailableMetrics
+                consistencyCard
+                healthTrends
             }
             .padding(20)
+            .padding(.bottom, 24)
         }
         .background(Color.page.ignoresSafeArea())
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("TRENDS")
-                .font(.system(size: 26, weight: .black))
-                .tracking(3)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("WHOOPX")
+                        .font(.system(size: 11, weight: .black))
+                        .tracking(3)
+                        .foregroundStyle(Color.scopeTeal)
 
-            Text("Your weekly activity overview")
+                    Text("Your Trends")
+                        .font(.system(size: 29, weight: .black))
+                }
+
+                Spacer()
+
+                Image(systemName: "chart.xyaxis.line")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.scopeTeal)
+                    .frame(width: 48, height: 48)
+                    .background(Color.scopeTeal.opacity(0.12))
+                    .clipShape(Circle())
+            }
+
+            Text("Understand your activity and progress.")
                 .font(.subheadline)
                 .foregroundStyle(Color.inkDim)
         }
+    }
+
+    private var weeklyOverview: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("THIS WEEK")
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(2)
+                        .foregroundStyle(Color.inkDim)
+
+                    Text("\(activeDays) active days")
+                        .font(.system(size: 23, weight: .bold))
+                }
+
+                Spacer()
+
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 25))
+                    .foregroundStyle(Color.scopeTeal)
+            }
+
+            HStack(spacing: 5) {
+                ForEach(week, id: \.day) { entry in
+                    VStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(
+                                entry.minutes > 0
+                                ? Color.scopeTeal
+                                : Color.white.opacity(0.09)
+                            )
+                            .frame(height: 9)
+
+                        Text(entry.day, format: .dateTime.weekday(.narrow))
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color.inkDim)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+
+            Text("Your activity across the last seven days")
+                .font(.caption)
+                .foregroundStyle(Color.inkDim)
+        }
+        .padding(18)
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private var summaryCards: some View {
@@ -70,10 +142,10 @@ struct TrendsView: View {
             )
 
             summaryCard(
-                title: "ACTIVE DAYS",
-                value: "\(activeDays)",
-                unit: "OF 7",
-                icon: "calendar"
+                title: "DAILY AVERAGE",
+                value: "\(averageMinutes)",
+                unit: "MIN",
+                icon: "chart.bar"
             )
         }
     }
@@ -86,6 +158,7 @@ struct TrendsView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: icon)
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Color.scopeTeal)
 
             Text(title)
@@ -96,6 +169,7 @@ struct TrendsView: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(value)
                     .font(.system(size: 29, weight: .bold))
+                    .contentTransition(.numericText())
 
                 Text(unit)
                     .font(.system(size: 10, weight: .bold))
@@ -104,7 +178,7 @@ struct TrendsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color.white.opacity(0.04))
+        .background(Color.white.opacity(0.045))
         .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
@@ -148,41 +222,136 @@ struct TrendsView: View {
             .frame(height: 190)
         }
         .padding(18)
-        .background(Color.white.opacity(0.04))
+        .background(Color.white.opacity(0.045))
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    private var unavailableMetrics: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("HEALTH TRENDS")
-                .font(.system(size: 13, weight: .bold))
-                .tracking(2)
+    private var consistencyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("WEEKLY CONSISTENCY")
+                    .font(.system(size: 12, weight: .bold))
+                    .tracking(1.5)
 
-            unavailableRow("Resting heart rate", unit: "BPM")
-            unavailableRow("Heart rate variability", unit: "MS")
-            unavailableRow("Daily steps", unit: "STEPS")
-            unavailableRow("Sleep duration", unit: "HOURS")
+                Spacer()
+
+                Image(systemName: "calendar.badge.check")
+                    .foregroundStyle(Color.scopeTeal)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text("\(activeDays)")
+                    .font(.system(size: 34, weight: .bold))
+
+                Text("of 7 days active")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.inkDim)
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.08))
+
+                    Capsule()
+                        .fill(Color.scopeTeal.gradient)
+                        .frame(
+                            width: geometry.size.width
+                                * CGFloat(activeDays) / 7
+                        )
+                }
+            }
+            .frame(height: 9)
+
+            Text("Based on your saved workouts.")
+                .font(.caption)
+                .foregroundStyle(Color.inkDim)
         }
         .padding(18)
-        .background(Color.white.opacity(0.04))
+        .background(Color.white.opacity(0.045))
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    private func unavailableRow(
-        _ title: String,
-        unit: String
+    private var healthTrends: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("HEALTH TRENDS")
+                    .font(.system(size: 13, weight: .bold))
+                    .tracking(2)
+
+                Text("Your sensor-based health metrics")
+                    .font(.footnote)
+                    .foregroundStyle(Color.inkDim)
+            }
+
+            healthRow(
+                title: "Resting heart rate",
+                subtitle: "BPM",
+                icon: "heart"
+            )
+
+            healthRow(
+                title: "Heart rate variability",
+                subtitle: "MS",
+                icon: "waveform.path.ecg"
+            )
+
+            healthRow(
+                title: "Daily steps",
+                subtitle: "STEPS",
+                icon: "figure.walk"
+            )
+
+            healthRow(
+                title: "Sleep duration",
+                subtitle: "HOURS",
+                icon: "moon.zzz"
+            )
+
+            healthRow(
+                title: "Recovery",
+                subtitle: "%",
+                icon: "battery.100"
+            )
+
+            Text("Health readings will appear when WhoopX can decode them from your band.")
+                .font(.caption)
+                .foregroundStyle(Color.inkDim)
+                .padding(.top, 3)
+        }
+        .padding(18)
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func healthRow(
+        title: String,
+        subtitle: String,
+        icon: String
     ) -> some View {
-        HStack {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Color.scopeTeal)
+                .frame(width: 35, height: 35)
+                .background(Color.scopeTeal.opacity(0.10))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+
             Text(title)
-                .font(.subheadline)
+                .font(.subheadline.weight(.medium))
 
             Spacer()
 
-            Text("-- \(unit)")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.inkDim)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text("--")
+                    .font(.system(size: 17, weight: .bold))
+
+                Text(subtitle)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color.inkDim)
+            }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 5)
     }
 }
 
