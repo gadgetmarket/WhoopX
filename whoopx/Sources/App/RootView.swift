@@ -1,3 +1,4 @@
+
 import SwiftData
 import SwiftUI
 
@@ -5,13 +6,29 @@ struct RootView: View {
     var body: some View {
         TabView {
             TodayView()
-                .tabItem { Label("Today", systemImage: "waveform.path.ecg") }
+                .tabItem {
+                    Label("Today", systemImage: "house.fill")
+                }
+
+            SleepView()
+                .tabItem {
+                    Label("Sleep", systemImage: "moon.fill")
+                }
+
             WorkoutsView()
-                .tabItem { Label("Workouts", systemImage: "figure.run") }
+                .tabItem {
+                    Label("Strain", systemImage: "figure.run")
+                }
+
             TrendsView()
-                .tabItem { Label("Trends", systemImage: "chart.bar.xaxis") }
+                .tabItem {
+                    Label("Trends", systemImage: "chart.xyaxis.line")
+                }
+
             DeviceView()
-                .tabItem { Label("Device", systemImage: "dot.radiowaves.left.and.right") }
+                .tabItem {
+                    Label("Device", systemImage: "sensor")
+                }
         }
         .tint(Color.scopeTeal)
         .preferredColorScheme(.dark)
