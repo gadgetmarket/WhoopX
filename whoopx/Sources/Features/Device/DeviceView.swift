@@ -1,3 +1,4 @@
+
 import SwiftUI
 import UIKit
 
@@ -5,104 +6,227 @@ struct DeviceView: View {
     @EnvironmentObject private var bluetooth: BluetoothService
 
     var body: some View {
-        List {
-            Section {
-                ScreenHeader(title: "Device", subtitle: "Bluetooth")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                header
+                connectionCard
+                bandDetails
+                nearbySection
+                BorelLegalLinks()
             }
-            Section("Your band") {
-                infoRow("Name", BluetoothService.targetName)
-                infoRow("Model", BluetoothService.targetModel)
-                infoRow("Firmware", BluetoothService.targetFirmware)
-                infoRow("Status", bluetooth.connectedName.map { "Connected · \($0)" } ?? "Not connected")
-                if bluetooth.isConnected {
-                    Button("Disconnect", role: .destructive) { bluetooth.disconnect() }
-                }
-            }
-            .listRowBackground(Color.surface)
-            scanSection
-                .listRowBackground(Color.surface)
-            BorelLegalLinks()
-                .listRowBackground(Color.surface)
+            .padding(20)
         }
-        .scrollContentBackground(.hidden)
         .background(Color.page.ignoresSafeArea())
+        .preferredColorScheme(.dark)
     }
 
-    private var scanSection: some View {
-        Section {
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("DEVICE")
+                .font(.system(size: 26, weight: .black))
+                .tracking(3)
+
+            Text("Your WhoopX band and connection")
+                .font(.subheadline)
+                .foregroundStyle(Color.inkDim)
+        }
+    }
+
+    private var connectionCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Image(systemName: "wave.3.right")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.scopeTeal)
+
+                Spacer()
+
+                Text(bluetooth.isConnected ? "CONNECTED" : "DISCONNECTED")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.5)
+                    .foregroundStyle(
+                        bluetooth.isConnected ? Color.scopeTeal : Color.inkDim
+                    )
+            }
+
+            Text(bluetooth.isConnected ? "Your band is connected" : "Your band is not connected")
+                .font(.system(size: 21, weight: .bold))
+
+            Text(
+                bluetooth.connectedName ??
+                "Connect your band to start receiving available sensor data."
+            )
+            .font(.subheadline)
+            .foregroundStyle(Color.inkDim)
+
+            if bluetooth.isConnected {
+                Button(role: .destructive) {
+                    bluetooth.disconnect()
+                } label: {
+                    Label("Disconnect band", systemImage: "xmark.circle")
+                        .font(.subheadline.weight(.bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                }
+                .buttonStyle(.bordered)
+                .tint(Color.scopeAmber)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var bandDetails: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sectionTitle("BAND INFORMATION")
+
+            detailRow("Device name", BluetoothService.targetName)
+            detailRow("Model", BluetoothService.targetModel)
+            detailRow("Firmware", BluetoothService.targetFirmware)
+
+            Divider().overlay(Color.white.opacity(0.08))
+
+            detailRow(
+                "Connection",
+                bluetooth.connectedName ?? "Not connected"
+            )
+        }
+        .padding(18)
+        .background(Color.white.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var nearbySection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            sectionTitle("NEARBY DEVICES")
+
             if let notice {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(notice).font(.subheadline).foregroundStyle(Color.scopeAmber)
-                    if bluetooth.status == .unauthorized {
-                        Button("Open Settings") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) {
-                                UIApplication.shared.open(url)
-                            }
+                Text(notice)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.scopeAmber)
+
+                if bluetooth.status == .unauthorized {
+                    Button("OPEN SETTINGS") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
                         }
                     }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.scopeTeal)
                 }
             }
+
             if let error = bluetooth.errorMessage {
-                Text(error).font(.subheadline).foregroundStyle(Color.scopeAmber)
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(Color.scopeAmber)
             }
+
             Button {
                 bluetooth.isScanning ? bluetooth.stopScan() : bluetooth.startScan()
             } label: {
                 HStack {
-                    Text(bluetooth.isScanning ? "STOP SCAN" : "SCAN FOR BANDS")
-                        .font(.subheadline.monospaced().weight(.bold))
+                    Image(systemName: bluetooth.isScanning ? "stop.fill" : "antenna.radiowaves.left.and.right")
+
+                    Text(bluetooth.isScanning ? "STOP SCANNING" : "SCAN FOR BANDS")
+                        .font(.subheadline.weight(.bold))
+
                     Spacer()
-                    if bluetooth.isScanning { ProgressView().tint(Color.scopeTeal) }
+
+                    if bluetooth.isScanning {
+                        ProgressView().tint(Color.scopeTeal)
+                    }
                 }
+                .foregroundStyle(Color.scopeTeal)
+                .padding(16)
+                .background(Color.scopeTeal.opacity(0.10))
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             }
-            .foregroundStyle(Color.scopeTeal)
+
+            if bluetooth.discovered.isEmpty && !bluetooth.isScanning {
+                Text("No nearby devices found yet.")
+                    .font(.caption)
+                    .foregroundStyle(Color.inkDim)
+                    .padding(.vertical, 6)
+            }
+
             ForEach(bluetooth.discovered) { band in
-                bandRow(band)
+                HStack(spacing: 12) {
+                    Image(systemName: "wave.3.right")
+                        .foregroundStyle(
+                            band.isTarget ? Color.scopeTeal : Color.inkDim
+                        )
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(band.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.ink)
+
+                        Text("\(band.rssi) dBm")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Color.inkDim)
+                    }
+
+                    Spacer()
+
+                    if bluetooth.connectingID == band.id {
+                        ProgressView()
+                    } else {
+                        Button("Connect") {
+                            bluetooth.connect(band)
+                        }
+                        .font(.caption.weight(.bold))
+                        .tint(Color.scopeTeal)
+                        .buttonStyle(.bordered)
+                        .disabled(bluetooth.isConnected)
+                    }
+                }
+                .padding(.vertical, 8)
+
+                Divider().overlay(Color.white.opacity(0.06))
             }
-        } header: {
-            Text("Nearby")
-        } footer: {
-            Text("Keep the band close and awake. \"\(BluetoothService.targetName)\" is listed first when found.")
+
+            Text("Keep your band close and awake while scanning.")
+                .font(.caption)
+                .foregroundStyle(Color.inkDim)
         }
+        .padding(18)
+        .background(Color.white.opacity(0.04))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private var notice: String? {
         switch bluetooth.status {
-        case .poweredOff: return "Bluetooth is off. Turn it on in Control Center to find your band."
-        case .unauthorized: return "WhoopX isn't allowed to use Bluetooth. Turn it on in Settings."
-        case .unsupported: return "This device doesn't support Bluetooth Low Energy."
-        default: return nil
+        case .poweredOff:
+            return "Bluetooth is off. Turn it on to find your band."
+        case .unauthorized:
+            return "WhoopX needs Bluetooth permission."
+        case .unsupported:
+            return "Bluetooth Low Energy is not supported."
+        default:
+            return nil
         }
     }
 
-    private func bandRow(_ band: DiscoveredBand) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(band.name)
-                    .font(.body.monospaced().weight(band.isTarget ? .bold : .regular))
-                    .foregroundStyle(band.isTarget ? Color.scopeTeal : Color.ink)
-                Text("\(band.rssi) dBm").font(.caption.monospaced()).foregroundStyle(Color.inkDim)
-            }
-            Spacer()
-            if bluetooth.connectingID == band.id {
-                ProgressView()
-            } else {
-                Button("Connect") { bluetooth.connect(band) }
-                    .buttonStyle(.bordered)
-                    .tint(Color.scopeTeal)
-                    .disabled(bluetooth.isConnected)
-            }
-        }
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .bold))
+            .tracking(2)
+            .foregroundStyle(Color.inkDim)
     }
 
-    private func infoRow(_ label: String, _ value: String) -> some View {
+    private func detailRow(_ title: String, _ value: String) -> some View {
         HStack {
-            Text(label).foregroundStyle(Color.inkDim)
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(Color.inkDim)
+
             Spacer()
+
             Text(value)
-                .font(.subheadline.monospaced())
+                .font(.caption.monospaced().weight(.semibold))
                 .foregroundStyle(Color.ink)
                 .multilineTextAlignment(.trailing)
         }
