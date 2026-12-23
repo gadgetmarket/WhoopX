@@ -4,16 +4,21 @@ import SwiftUI
 
 struct TodayView: View {
     @EnvironmentObject private var bluetooth: BluetoothService
+
     @Query(sort: \Workout.start, order: .reverse)
     private var workouts: [Workout]
 
     private var todayWorkouts: [Workout] {
-        workouts.filter { Calendar.current.isDateInToday($0.start) }
+        workouts.filter {
+            Calendar.current.isDateInToday($0.start)
+        }
     }
 
     private var todayMinutes: String? {
         guard !todayWorkouts.isEmpty else { return nil }
-        return todayWorkouts.reduce(0) { $0 + $1.duration }.minutesString
+        return todayWorkouts.reduce(0) {
+            $0 + $1.duration
+        }.minutesString
     }
 
     private var batteryText: String {
@@ -22,10 +27,8 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 22) {
-
+            VStack(alignment: .leading, spacing: 24) {
                 header
-
                 recoveryCard
 
                 HStack(spacing: 12) {
@@ -40,7 +43,7 @@ struct TodayView: View {
                         title: "SLEEP",
                         value: "--",
                         unit: "HOURS",
-                        symbol: "moon.fill"
+                        symbol: "moon.stars.fill"
                     )
                 }
 
@@ -50,7 +53,7 @@ struct TodayView: View {
                     metricCard(
                         title: "STEPS",
                         value: "--",
-                        unit: "STEPS",
+                        unit: "TODAY",
                         symbol: "figure.walk"
                     )
 
@@ -63,86 +66,154 @@ struct TodayView: View {
                 }
 
                 workoutCard
+
+                footer
             }
-            .padding(20)
+            .padding(.horizontal, 18)
+            .padding(.top, 16)
+            .padding(.bottom, 30)
         }
         .background(Color.page.ignoresSafeArea())
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month()).uppercased())
-                .font(.caption.bold())
-                .tracking(3)
-                .foregroundStyle(Color.inkDim)
-
+        VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text("WhoopX")
-                    .font(.system(size: 34, weight: .bold))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(
+                        Date.now.formatted(
+                            .dateTime.weekday(.wide).day().month()
+                        ).uppercased()
+                    )
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(2)
+                    .foregroundStyle(Color.inkDim)
+
+                    Text("WhoopX")
+                        .font(.system(size: 34, weight: .bold))
+                        .tracking(-1)
+                        .foregroundStyle(.white)
+                }
 
                 Spacer()
 
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(bluetooth.isConnected ? Color.scopeTeal : Color.gray)
-                        .frame(width: 8, height: 8)
-
-                    Text(bluetooth.isConnected ? "CONNECTED" : "DISCONNECTED")
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(1)
-                }
-                .foregroundStyle(Color.inkDim)
+                Image(systemName: "waveform.path.ecg")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Color.scopeTeal)
+                    .frame(width: 52, height: 52)
+                    .background(Color.scopeTeal.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 17))
             }
+
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(
+                        bluetooth.isConnected
+                        ? Color.scopeTeal
+                        : Color.gray
+                    )
+                    .frame(width: 8, height: 8)
+
+                Text(
+                    bluetooth.isConnected
+                    ? "BAND CONNECTED"
+                    : "BAND DISCONNECTED"
+                )
+                .font(.system(size: 10, weight: .bold))
+                .tracking(1.5)
+
+                Spacer()
+
+                Text("LIVE STATUS")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1)
+                    .foregroundStyle(Color.inkDim)
+            }
+            .foregroundStyle(
+                bluetooth.isConnected ? Color.scopeTeal : Color.inkDim
+            )
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .background(Color.white.opacity(0.045))
+            .clipShape(Capsule())
         }
     }
 
     private var recoveryCard: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 20) {
             HStack {
-                Text("RECOVERY")
-                    .font(.caption.bold())
-                    .tracking(3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("RECOVERY")
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(2)
+
+                    Text("YOUR DAILY READINESS")
+                        .font(.system(size: 9, weight: .medium))
+                        .tracking(1)
+                        .foregroundStyle(Color.inkDim)
+                }
 
                 Spacer()
 
-                Text("TODAY")
-                    .font(.caption.bold())
+                Image(systemName: "info.circle")
                     .foregroundStyle(Color.inkDim)
             }
 
             ZStack {
                 Circle()
-                    .stroke(Color.white.opacity(0.09), lineWidth: 17)
+                    .stroke(
+                        Color.white.opacity(0.07),
+                        lineWidth: 15
+                    )
 
                 Circle()
-                    .trim(from: 0, to: 0.72)
                     .stroke(
-                        Color.scopeTeal.opacity(0.25),
-                        style: StrokeStyle(lineWidth: 17, lineCap: .round)
+                        Color.scopeTeal.opacity(0.12),
+                        style: StrokeStyle(
+                            lineWidth: 15,
+                            lineCap: .round
+                        )
                     )
-                    .rotationEffect(.degrees(-90))
+                    .padding(8)
 
-                VStack(spacing: 5) {
+                VStack(spacing: 7) {
                     Text("--")
-                        .font(.system(size: 58, weight: .bold))
+                        .font(.system(size: 62, weight: .bold))
+                        .tracking(-3)
 
                     Text("NOT AVAILABLE")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 9, weight: .bold))
                         .tracking(2)
                         .foregroundStyle(Color.inkDim)
                 }
             }
             .frame(width: 190, height: 190)
 
-            Text("Recovery will appear when your band data is supported.")
-                .font(.footnote)
-                .foregroundStyle(Color.inkDim)
-                .multilineTextAlignment(.center)
+            Text(
+                "Your recovery score will appear once compatible band data is available."
+            )
+            .font(.system(size: 12))
+            .foregroundStyle(Color.inkDim)
+            .multilineTextAlignment(.center)
+            .lineSpacing(3)
         }
         .padding(22)
         .frame(maxWidth: .infinity)
-        .background(Color.white.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .background(
+            LinearGradient(
+                colors: [
+                    Color.scopeTeal.opacity(0.10),
+                    Color.white.opacity(0.035)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26)
+                .stroke(Color.white.opacity(0.07), lineWidth: 1)
+        }
     }
 
     private func metricCard(
@@ -151,87 +222,176 @@ struct TodayView: View {
         unit: String,
         symbol: String
     ) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(Color.scopeTeal)
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.scopeTeal)
+
+                Spacer()
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(Color.inkDim)
+            }
 
             Text(title)
-                .font(.caption.bold())
+                .font(.system(size: 10, weight: .bold))
                 .tracking(2)
                 .foregroundStyle(Color.inkDim)
 
             Text(value)
-                .font(.system(size: 27, weight: .bold))
+                .font(.system(size: 30, weight: .bold))
+                .tracking(-1)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
 
             Text(unit)
-                .font(.caption.bold())
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1.5)
                 .foregroundStyle(Color.inkDim)
         }
-        .frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
         .padding(16)
-        .background(Color.white.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 21))
+        .overlay {
+            RoundedRectangle(cornerRadius: 21)
+                .stroke(Color.white.opacity(0.055), lineWidth: 1)
+        }
     }
 
     private var heartRateCard: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 17) {
             HStack {
-                Text("HEART RATE")
-                    .font(.caption.bold())
-                    .tracking(2)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("HEART RATE")
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(2)
+
+                    Text("LIVE HEART MONITOR")
+                        .font(.system(size: 9, weight: .medium))
+                        .tracking(1)
+                        .foregroundStyle(Color.inkDim)
+                }
 
                 Spacer()
 
                 Image(systemName: "heart.fill")
+                    .font(.system(size: 19))
                     .foregroundStyle(.orange)
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(bluetooth.heartRate.map { "\($0)" } ?? "--")
-                    .font(.system(size: 42, weight: .bold))
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(
+                    bluetooth.heartRate.map { "\($0)" } ?? "--"
+                )
+                .font(.system(size: 48, weight: .bold))
+                .tracking(-2)
 
                 Text("BPM")
-                    .font(.caption.bold())
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.inkDim)
             }
 
             HeartTraceView(samples: bluetooth.heartHistory)
-                .frame(height: 110)
+                .frame(height: 100)
 
-            Text(bluetooth.heartRate == nil
-                 ? "Waiting for heart-rate data from your band"
-                 : "Live heart-rate reading")
-                .font(.footnote)
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(
+                        bluetooth.heartRate == nil
+                        ? Color.gray
+                        : Color.scopeTeal
+                    )
+                    .frame(width: 7, height: 7)
+
+                Text(
+                    bluetooth.heartRate == nil
+                    ? "WAITING FOR HEART RATE DATA"
+                    : "LIVE HEART RATE"
+                )
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1)
                 .foregroundStyle(Color.inkDim)
+            }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 23))
+        .overlay {
+            RoundedRectangle(cornerRadius: 23)
+                .stroke(Color.white.opacity(0.055), lineWidth: 1)
+        }
     }
 
     private var workoutCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("ACTIVITY")
-                .font(.caption.bold())
-                .tracking(2)
+        VStack(alignment: .leading, spacing: 17) {
+            HStack {
+                Text("TODAY'S ACTIVITY")
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(2)
+
+                Spacer()
+
+                Image(systemName: "figure.run")
+                    .foregroundStyle(Color.scopeTeal)
+            }
+
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(height: 1)
 
             HStack {
-                Label("Workout time", systemImage: "timer")
-                    .foregroundStyle(Color.inkDim)
+                Label(
+                    "Workout time",
+                    systemImage: "timer"
+                )
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.inkDim)
 
                 Spacer()
 
                 Text(todayMinutes.map { "\($0) min" } ?? "--")
-                    .fontWeight(.bold)
+                    .font(.system(size: 17, weight: .bold))
+            }
+
+            HStack {
+                Label(
+                    "Recorded workouts",
+                    systemImage: "figure.cooldown"
+                )
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.inkDim)
+
+                Spacer()
+
+                Text("\(todayWorkouts.count)")
+                    .font(.system(size: 17, weight: .bold))
             }
         }
         .padding(20)
-        .background(Color.white.opacity(0.055))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(Color.white.opacity(0.045))
+        .clipShape(RoundedRectangle(cornerRadius: 23))
+        .overlay {
+            RoundedRectangle(cornerRadius: 23)
+                .stroke(Color.white.opacity(0.055), lineWidth: 1)
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Image(systemName: "waveform.path")
+                .foregroundStyle(Color.scopeTeal)
+
+            Text("WHOOPX HEALTH MONITOR")
+                .tracking(1.5)
+                .foregroundStyle(Color.inkDim)
+        }
+        .font(.system(size: 9, weight: .bold))
+        .frame(maxWidth: .infinity)
+        .padding(.top, 5)
     }
 }
 
