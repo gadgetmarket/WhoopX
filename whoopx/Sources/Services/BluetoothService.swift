@@ -60,7 +60,7 @@ final class BluetoothService: NSObject, ObservableObject {
 
     private func beginScanIfReady() {
         guard let central, central.state == .poweredOn, wantsScan else { return }
-        central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+        central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
         isScanning = true
     }
 
