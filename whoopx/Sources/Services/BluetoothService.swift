@@ -92,18 +92,35 @@ final class BluetoothService: NSObject, ObservableObject {
         }
     }
 
-    private func handleDiscovery(_ peripheral: CBPeripheral, name: String?, rssi: Int) {
-        guard let name, !name.isEmpty else { return }
-        peripherals[peripheral.identifier] = peripheral
-        let band = DiscoveredBand(id: peripheral.identifier, name: name, rssi: rssi)
-        if let index = discovered.firstIndex(where: { $0.id == band.id }) {
-            discovered[index] = band
-        } else {
-            discovered.append(band)
-        }
-        discovered.sort { ($0.isTarget ? 1 : 0, $0.rssi) > ($1.isTarget ? 1 : 0, $1.rssi) }
+   private func handleDiscovery(_ peripheral: CBPeripheral, name: String?, rssi: Int) {
+    let resolvedName: String
+
+    if let name,
+       !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        resolvedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    } else {
+        resolvedName = "Unnamed device"
     }
 
+    peripherals[peripheral.identifier] = peripheral
+
+    let band = DiscoveredBand(
+        id: peripheral.identifier,
+        name: resolvedName,
+        rssi: rssi
+    )
+
+    if let index = discovered.firstIndex(where: { $0.id == band.id }) {
+        discovered[index] = band
+    } else {
+        discovered.append(band)
+    }
+
+    discovered.sort {
+        ($0.isTarget ? 1 : 0, $0.rssi) >
+        ($1.isTarget ? 1 : 0, $1.rssi)
+    }
+}
     private func handleConnect(_ peripheral: CBPeripheral) {
         connected = peripheral
         connectingID = nil
