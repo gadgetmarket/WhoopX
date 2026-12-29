@@ -21,9 +21,18 @@ final class BluetoothService: NSObject, ObservableObject {
 
     private var central: CBCentralManager?
     private var peripherals: [UUID: CBPeripheral] = [:]
-    private var connected: CBPeripheral?
-    private var wantsScan = false
+    override init() {
+    super.init()
 
+    central = CBCentralManager(
+        delegate: self,
+        queue: .main,
+        options: [
+            CBCentralManagerOptionRestoreIdentifierKey:
+                "one.borel.whoopx.bluetooth"
+        ]
+    )
+}
     private let hrService = CBUUID(string: "180D")
     private let hrMeasurement = CBUUID(string: "2A37")
     private let batteryService = CBUUID(string: "180F")
